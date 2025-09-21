@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوت إشارات الفوركس - Pocket Option</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .status-card {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .status {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .running {
+            color: #4CAF50;
+        }
+        .stopped {
+            color: #f44336;
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        .start-btn {
+            background: #4CAF50;
+            color: white;
+        }
+        .start-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+        .stop-btn {
+            background: #f44336;
+            color: white;
+        }
+        .stop-btn:hover {
+            background: #da190b;
+            transform: translateY(-2px);
+        }
+        .refresh-btn {
+            background: #2196F3;
+            color: white;
+        }
+        .refresh-btn:hover {
+            background: #0b7dda;
+            transform: translateY(-2px);
+        }
+        .info-section {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .info-section h3 {
+            margin-top: 0;
+            color: #FFD700;
+        }
+        .pairs-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .pair-tag {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+        .success {
+            background: rgba(76, 175, 80, 0.3);
+            border: 1px solid #4CAF50;
+        }
+        .error {
+            background: rgba(244, 67, 54, 0.3);
+            border: 1px solid #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 بوت إشارات الفوركس</h1>
+        <p style="text-align: center; font-size: 1.2em; margin-bottom: 30px;">
+            للتداول على منصة Pocket Option
+        </p>
+        
+        <div class="status-card">
+            <div class="status" id="status">جاري التحقق من الحالة...</div>
+            <div id="status-message">يرجى الانتظار...</div>
+        </div>
+        
+        <div class="controls">
+            <button class="start-btn" onclick="startBot()">▶️ تشغيل البوت</button>
+            <button class="stop-btn" onclick="stopBot()">⏹️ إيقاف البوت</button>
+            <button class="refresh-btn" onclick="checkStatus()">🔄 تحديث الحالة</button>
+        </div>
+        
+        <div id="message-area"></div>
+        
+        <div class="info-section">
+            <h3>📊 أزواج العملات المراقبة:</h3>
+            <div class="pairs-list">
+                <div class="pair-tag">EUR/USD</div>
+                <div class="pair-tag">USD/JPY</div>
+                <div class="pair-tag">AUD/USD</div>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <h3>ℹ️ معلومات مهمة:</h3>
+            <ul style="text-align: right;">
+                <li>البوت يرسل إشارات التداول عبر Telegram</li>
+                <li>يتم تحليل البيانات كل 5 دقائق</li>
+                <li>الإشارات مخصصة للخيارات الثنائية (Binary Options)</li>
+                <li>يستخدم المؤشرات الفنية وأنماط الشموع للتحليل</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function showMessage(text, type) {
+            const messageArea = document.getElementById('message-area');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = text;
+            messageArea.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 5000);
+        }
+
+        async function startBot() {
+            try {
+                const response = await fetch('/api/bot/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showMessage(data.message, 'success');
+                    setTimeout(checkStatus, 1000);
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('خطأ في الاتصال بالخادم', 'error');
+            }
+        }
+
+        async function stopBot() {
+            try {
+                const response = await fetch('/api/bot/stop', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showMessage(data.message, 'success');
+                    setTimeout(checkStatus, 1000);
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('خطأ في الاتصال بالخادم', 'error');
+            }
+        }
+
+        async function checkStatus() {
+            try {
+                const response = await fetch('/api/bot/status');
+                const data = await response.json();
+                
+                const statusElement = document.getElementById('status');
+                const messageElement = document.getElementById('status-message');
+                
+                if (data.status === 'running') {
+                    statusElement.textContent = '🟢 البوت يعمل';
+                    statusElement.className = 'status running';
+                    messageElement.textContent = 'البوت نشط ويرسل الإشارات';
+                } else {
+                    statusElement.textContent = '🔴 البوت متوقف';
+                    statusElement.className = 'status stopped';
+                    messageElement.textContent = 'البوت غير نشط';
+                }
+            } catch (error) {
+                document.getElementById('status').textContent = '❌ خطأ في الاتصال';
+                document.getElementById('status-message').textContent = 'تعذر التحقق من حالة البوت';
+            }
+        }
+
+        // تحقق من الحالة عند تحميل الصفحة
+        checkStatus();
+        
+        // تحديث الحالة كل 30 ثانية
+        setInterval(checkStatus, 30000);
+    </script>
+</body>
+</html>
